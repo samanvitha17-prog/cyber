@@ -1,0 +1,52 @@
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import TimeoutException
+import time
+
+# Setup driver (cleaner console)
+options = webdriver.ChromeOptions()
+options.add_experimental_option("excludeSwitches", ["enable-logging"])
+driver = webdriver.Chrome(options=options)
+
+wait = WebDriverWait(driver, 15)
+
+# Open the demo site
+driver.get("https://demo.testfire.net?mode=demo")  # optional mode=demo
+driver.maximize_window()
+
+# Helper for safe click
+def safe_click(by, value, label=""):
+    try:
+        el = wait.until(EC.element_to_be_clickable((by, value)))
+        el.click()
+        print(f"✅ Visited: {label}")
+        time.sleep(2)
+    except TimeoutException:
+        print(f"❌ Could not access: {label}")
+
+#  Login
+wait.until(EC.presence_of_element_located((By.NAME, "uid"))).send_keys("jsmith")
+driver.find_element(By.NAME, "passw").send_keys("demo1234")
+safe_click(By.NAME, "btnSubmit", "Login")
+
+# Confirm login
+try:
+    wait.until(EC.presence_of_element_located((By.LINK_TEXT, "View Recent Transactions")))
+    print("✅ Login successful")
+except TimeoutException:
+    print("❌ Login failed — check credentials or page")
+    driver.quit()
+    exit()
+
+# Navigate post-login
+safe_click(By.LINK_TEXT, "View Recent Transactions", "View Recent Transactions")
+driver.save_screenshot("recent_transactions.png")
+
+# Optional: log out
+safe_click(By.LINK_TEXT, "Sign Off", "Sign Off")
+
+# Finish
+print("🎉 Script completed")
+driver.quit()
